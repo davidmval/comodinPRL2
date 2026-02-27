@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Análisis de Riesgos IA</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: #ECE5DD;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    font-size: 11px;
+  }
+
+  /* Header */
+  .chat-header {
+    background: #1A237E;
+    color: white;
+    padding: 6px 10px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+    flex-shrink: 0;
+  }
+
+  .avatar {
+    width: 28px;
+    height: 28px;
+    background: #3949AB;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+
+  .header-info .name {
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .header-info .status {
+    font-size: 9px;
+    color: #9FA8DA;
+  }
+
+  /* Messages area */
+  .chat-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 8px 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23c8b9a8' fill-opacity='0.18'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  }
+
+  .chat-body::-webkit-scrollbar { width: 3px; }
+  .chat-body::-webkit-scrollbar-track { background: transparent; }
+  .chat-body::-webkit-scrollbar-thumb { background: #9FA8DA; border-radius: 4px; }
+
+  /* Bubbles */
+  .bubble {
+    max-width: 84%;
+    padding: 6px 8px 4px;
+    border-radius: 7px;
+    font-size: 11px;
+    line-height: 1.45;
+    position: relative;
+    animation: popIn 0.22s ease;
+  }
+
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(0.92) translateY(4px); }
+    to   { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .bubble-bot {
+    background: #ffffff;
+    align-self: flex-start;
+    border-top-left-radius: 2px;
+    box-shadow: 0 1px 1px rgba(0,0,0,0.12);
+    color: #1a1a1a;
+  }
+
+  .bubble-bot::before {
+    content: '';
+    position: absolute;
+    left: -6px; top: 0;
+    border-width: 0 6px 6px 0;
+    border-style: solid;
+    border-color: transparent #ffffff transparent transparent;
+  }
+
+  .bubble-user {
+    background: #DCF8C6;
+    align-self: flex-end;
+    border-top-right-radius: 2px;
+    box-shadow: 0 1px 1px rgba(0,0,0,0.12);
+    color: #1a1a1a;
+  }
+
+  .bubble-user::after {
+    content: '';
+    position: absolute;
+    right: -6px; top: 0;
+    border-width: 0 0 6px 6px;
+    border-style: solid;
+    border-color: transparent transparent transparent #DCF8C6;
+  }
+
+  .bubble-time {
+    font-size: 9px;
+    color: #8a8a8a;
+    text-align: right;
+    margin-top: 2px;
+  }
+
+  /* Typing indicator */
+  .typing {
+    display: none;
+    align-self: flex-start;
+    background: white;
+    border-radius: 7px;
+    border-top-left-radius: 2px;
+    padding: 8px 12px;
+    box-shadow: 0 1px 1px rgba(0,0,0,0.12);
+  }
+
+  .typing.visible { display: flex; gap: 3px; align-items: center; }
+
+  .typing span {
+    width: 6px; height: 6px;
+    background: #aaa;
+    border-radius: 50%;
+    animation: bounce 1.2s infinite;
+  }
+
+  .typing span:nth-child(2) { animation-delay: 0.2s; }
+  .typing span:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes bounce {
+    0%, 60%, 100% { transform: translateY(0); }
+    30% { transform: translateY(-5px); }
+  }
+
+  /* Question buttons grid */
+  .btn-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+    margin-top: 7px;
+  }
+
+  .q-btn {
+    background: #1A237E;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    padding: 5px 3px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    font-family: 'Inter', sans-serif;
+  }
+
+  .q-btn:hover { background: #3949AB; transform: scale(1.05); }
+  .q-btn:active { transform: scale(0.97); }
+  .q-btn:disabled { background: #ccc; cursor: default; transform: none; }
+
+  /* Percentage bars */
+  .pct-block {
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .pct-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .pct-label {
+    font-weight: 700;
+    font-size: 11px;
+    width: 14px;
+    flex-shrink: 0;
+    color: #1A237E;
+  }
+
+  .pct-bar-wrap {
+    flex: 1;
+    background: #E8EAF6;
+    border-radius: 4px;
+    height: 10px;
+    overflow: hidden;
+  }
+
+  .pct-bar {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.6s ease;
+  }
+
+  .pct-bar.high  { background: #3949AB; }
+  .pct-bar.low   { background: #B0BEC5; }
+
+  .pct-num {
+    font-size: 10px;
+    font-weight: 600;
+    color: #555;
+    width: 28px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  .pct-num.high { color: #1A237E; }
+
+  /* Footer */
+  .chat-footer {
+    background: #F0F0F0;
+    padding: 5px 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+    border-top: 1px solid #ddd;
+  }
+
+  .footer-input {
+    flex: 1;
+    background: white;
+    border: none;
+    border-radius: 16px;
+    padding: 6px 10px;
+    font-size: 11px;
+    color: #999;
+    font-family: 'Inter', sans-serif;
+    pointer-events: none;
+  }
+
+  .footer-mic {
+    width: 28px; height: 28px;
+    background: #1A237E;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-size: 13px;
+    flex-shrink: 0;
+  }
+
+  .separator {
+    text-align: center;
+    font-size: 10px;
+    color: #888;
+    background: #D1E8D1;
+    border-radius: 7px;
+    padding: 2px 8px;
+    align-self: center;
+    margin: 2px 0;
+  }
+</style>
+</head>
+<body>
+
+<div class="chat-header">
+  <div class="avatar">🤖</div>
+  <div class="header-info">
+    <div class="name">Análisis de Riesgos IA</div>
+    <div class="status">Sistema de evaluación preventiva · Activo</div>
+  </div>
+</div>
+
+<div class="chat-body" id="chatBody">
+  <div class="separator">Hoy</div>
+
+  <div class="bubble bubble-bot" id="welcomeBubble">
+    🤖 Sistema de <strong>Análisis de Riesgos IA</strong> iniciado.<br><br>
+    Analizaré la probabilidad de acierto de cada opción y te sugeriré cómo distribuir tus PrevenPoints.<br><br>
+    ¿Qué pregunta quieres analizar?
+    <div class="btn-grid" id="btnGrid"></div>
+    <div class="bubble-time" id="welcomeTime"></div>
+  </div>
+
+  <div class="typing" id="typingIndicator">
+    <span></span><span></span><span></span>
+  </div>
+</div>
+
+<div class="chat-footer">
+  <div class="footer-input">Selecciona una pregunta arriba...</div>
+  <div class="footer-mic">🎤</div>
+</div>
+
+<script>
+  // Correct answers for questions 1–20
+  const correctAnswers = [
+    'A','A','B','C','C','C','C','B','B','A',
+    'B','C','B','B','A','A','A','A','B','B'
+  ];
+
+  // Varied distributions: always ~70% on correct, rest split between the other two
+  // Format: [pctA, pctB, pctC] — must sum to 100, correct one always highest (~65–75%)
+  const distributions = [
+    // Q1  correct A
+    [70, 18, 12],
+    // Q2  correct A
+    [72, 15, 13],
+    // Q3  correct B
+    [14, 68, 18],
+    // Q4  correct C
+    [12, 20, 68],
+    // Q5  correct C
+    [18, 13, 69],
+    // Q6  correct C
+    [15, 17, 68],
+    // Q7  correct C
+    [20, 12, 68],
+    // Q8  correct B
+    [16, 71, 13],
+    // Q9  correct B
+    [13, 69, 18],
+    // Q10 correct A
+    [73, 14, 13],
+    // Q11 correct B
+    [18, 70, 12],
+    // Q12 correct C
+    [13, 19, 68],
+    // Q13 correct B
+    [20, 67, 13],
+    // Q14 correct B
+    [15, 72, 13],
+    // Q15 correct A
+    [69, 19, 12],
+    // Q16 correct A
+    [71, 13, 16],
+    // Q17 correct A
+    [68, 20, 12],
+    // Q18 correct A
+    [74, 12, 14],
+    // Q19 correct B
+    [17, 70, 13],
+    // Q20 correct B
+    [12, 73, 15],
+  ];
+
+  // Contextual analysis messages per question (brief, technical, no answer revealed)
+  const analysisMessages = [
+    "Evaluando jerarquía normativa y obligaciones empresariales...",
+    "Cruzando datos con Ley 31/1995 y RD 39/1997...",
+    "Analizando protocolos de actuación ante riesgos identificados...",
+    "Procesando normativa sobre equipos de protección individual...",
+    "Consultando base de datos de riesgos ergonómicos y psicosociales...",
+    "Revisando criterios técnicos del INSST sobre la materia...",
+    "Analizando procedimientos de evaluación de riesgos laborales...",
+    "Cruzando con jurisprudencia y guías técnicas preventivas...",
+    "Evaluando protocolos de primeros auxilios y emergencias...",
+    "Procesando normativa sobre señalización y lugares de trabajo...",
+    "Analizando obligaciones en materia de vigilancia de la salud...",
+    "Consultando RD 486/1997 sobre condiciones de los lugares de trabajo...",
+    "Revisando criterios de coordinación de actividades empresariales...",
+    "Procesando normativa sobre formación e información en PRL...",
+    "Analizando medidas de prevención colectiva e individual...",
+    "Cruzando datos sobre riesgos específicos por sector de actividad...",
+    "Evaluando obligaciones documentales en materia preventiva...",
+    "Revisando protocolos de actuación ante accidentes de trabajo...",
+    "Analizando criterios de evaluación de riesgos psicosociales...",
+    "Procesando normativa sobre equipos de trabajo y maquinaria...",
+  ];
+
+  function getTime() {
+    const now = new Date();
+    return now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+  }
+
+  document.getElementById('welcomeTime').textContent = getTime();
+
+  const grid = document.getElementById('btnGrid');
+  for (let i = 1; i <= 20; i++) {
+    const btn = document.createElement('button');
+    btn.className = 'q-btn';
+    btn.textContent = i;
+    btn.addEventListener('click', () => handleQuestion(i));
+    grid.appendChild(btn);
+  }
+
+  function buildBars(dist) {
+    const labels = ['A', 'B', 'C'];
+    const max = Math.max(...dist);
+    return labels.map((lbl, i) => {
+      const isHigh = dist[i] === max;
+      return `
+        <div class="pct-row">
+          <span class="pct-label">${lbl}</span>
+          <div class="pct-bar-wrap">
+            <div class="pct-bar ${isHigh ? 'high' : 'low'}" style="width:${dist[i]}%"></div>
+          </div>
+          <span class="pct-num ${isHigh ? 'high' : ''}">${dist[i]}%</span>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function handleQuestion(num) {
+    document.querySelectorAll('.q-btn').forEach(b => b.disabled = true);
+
+    const chatBody = document.getElementById('chatBody');
+    const typing = document.getElementById('typingIndicator');
+
+    // User bubble
+    const userBubble = document.createElement('div');
+    userBubble.className = 'bubble bubble-user';
+    userBubble.innerHTML = `Pregunta <strong>${num}</strong><div class="bubble-time">${getTime()}</div>`;
+    chatBody.appendChild(userBubble);
+
+    // First typing: "analysing..."
+    typing.classList.add('visible');
+    chatBody.scrollTop = chatBody.scrollHeight;
+
+    // Processing message
+    setTimeout(() => {
+      typing.classList.remove('visible');
+
+      const processBubble = document.createElement('div');
+      processBubble.className = 'bubble bubble-bot';
+      processBubble.innerHTML = `
+        ⚙️ <em>${analysisMessages[num - 1]}</em>
+        <div class="bubble-time">${getTime()}</div>
+      `;
+      chatBody.appendChild(processBubble);
+      chatBody.scrollTop = chatBody.scrollHeight;
+
+      // Second typing: results
+      typing.classList.add('visible');
+      chatBody.scrollTop = chatBody.scrollHeight;
+
+      setTimeout(() => {
+        typing.classList.remove('visible');
+
+        const dist = distributions[num - 1];
+        const correct = correctAnswers[num - 1];
+        const maxPct = Math.max(...dist);
+
+        const resultBubble = document.createElement('div');
+        resultBubble.className = 'bubble bubble-bot';
+        resultBubble.innerHTML = `
+          📊 <strong>Análisis completado — Pregunta ${num}</strong><br><br>
+          Distribución recomendada de PrevenPoints:
+          <div class="pct-block">
+            ${buildBars(dist)}
+          </div>
+          <br>💡 El sistema sugiere concentrar tus puntos en la opción con mayor probabilidad.
+          <div class="bubble-time">${getTime()}</div>
+        `;
+        chatBody.appendChild(resultBubble);
+        chatBody.scrollTop = chatBody.scrollHeight;
+
+        // Third typing: farewell
+        typing.classList.add('visible');
+        chatBody.scrollTop = chatBody.scrollHeight;
+
+        setTimeout(() => {
+          typing.classList.remove('visible');
+
+          const farewellBubble = document.createElement('div');
+          farewellBubble.className = 'bubble bubble-bot';
+          farewellBubble.innerHTML = `
+            🍀 ¡Mucha suerte! Ya puedes cerrar esta ventana y seguir con el juego. ¡Tú puedes! 💪
+            <div class="bubble-time">${getTime()}</div>
+          `;
+          chatBody.appendChild(farewellBubble);
+          chatBody.scrollTop = chatBody.scrollHeight;
+        }, 1300);
+
+      }, 1600);
+    }, 1400);
+  }
+</script>
+</body>
+</html>
